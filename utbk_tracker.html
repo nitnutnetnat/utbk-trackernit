@@ -14,7 +14,6 @@
       --primary-soft: #eff6ff;
       --ok: #16a34a;
       --ok-soft: #f0fdf4;
-      --warn: #d97706;
       --border: #e5e7eb;
       --radius: 14px;
     }
@@ -24,7 +23,7 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 48px;
+      padding-bottom: 56px;
     }
     header {
       background: var(--card);
@@ -35,7 +34,7 @@
       z-index: 10;
     }
     .header-inner {
-      max-width: 720px;
+      max-width: 760px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -65,7 +64,7 @@
     .dot.live { background: var(--ok); }
     .dot.err { background: #dc2626; }
     main {
-      max-width: 720px;
+      max-width: 760px;
       margin: 18px auto;
       padding: 0 14px;
       display: grid;
@@ -89,6 +88,7 @@
     .tabs {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
     }
     button {
       border: 1px solid var(--border);
@@ -126,7 +126,7 @@
       font-family: inherit;
     }
     .room-input {
-      width: 130px;
+      width: 124px;
       padding: 6px 10px;
       font-size: 13px;
       text-transform: uppercase;
@@ -210,8 +210,53 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
-    @media (max-width: 520px) {
-      .grid-2 { grid-template-columns: 1fr; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f9fafb;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--primary);
+    }
+    .bars {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 56px;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .bar-track {
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+    }
+    @media (max-width: 560px) {
+      .grid-2, .kpi-grid { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 88px 1fr 48px; }
     }
   </style>
 </head>
@@ -234,64 +279,102 @@
   </header>
 
   <main>
+    <!-- Navigasi 2 Halaman + Mode -->
     <div class="card row space-between">
+      <div class="tabs">
+        <button id="pageDaily" class="active">1. Tracker Harian</button>
+        <button id="pageTarget">2. Target 800 & Skor</button>
+      </div>
       <div class="tabs">
         <button id="tabChild" class="active">Mode Anak</button>
         <button id="tabParent">Mode Orang Tua</button>
       </div>
-      <span id="todayLabel" class="muted"></span>
     </div>
 
-    <!-- Pesan Penyemangat Orang Tua (Tampil di Mode Anak) -->
-    <div id="parentNoteDisplay" class="note-banner hidden"></div>
+    <!-- HALAMAN 1: TRACKER HARIAN -->
+    <div id="viewDaily" style="display:grid; gap:14px;">
+      <div id="parentNoteDisplay" class="note-banner hidden"></div>
 
-    <!-- Progres & Checklist Harian -->
-    <section class="card">
-      <div class="row space-between">
-        <h2>Jadwal Harian</h2>
-        <span id="progressText" class="muted">0% selesai</span>
-      </div>
-      <div class="progress-wrap">
-        <div id="progressBar" class="progress-bar"></div>
-      </div>
-      <div id="taskList" class="task-list"></div>
-    </section>
+      <section class="card">
+        <div class="row space-between">
+          <h2>Jadwal Harian</h2>
+          <span id="todayLabel" class="muted"></span>
+        </div>
+        <div class="row space-between" style="margin-top:4px;">
+          <span class="muted">Progres Hari Ini</span>
+          <span id="progressText" class="muted">0/4 selesai (0%)</span>
+        </div>
+        <div class="progress-wrap">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <div id="taskList" class="task-list"></div>
+      </section>
 
-    <!-- Panel Kirim Pesan (Mode Orang Tua) -->
-    <section id="parentPanel" class="card hidden">
-      <h2>Kirim Pesan Penyemangat ke Anak</h2>
-      <textarea id="parentNoteInput" rows="2" placeholder="Contoh: Semangat ya nak, habis belajar nanti makan malam bareng!"></textarea>
-      <div class="row" style="margin-top:8px;">
-        <button id="saveNoteBtn" class="primary">Kirim Pesan</button>
-        <span id="noteSavedMsg" class="muted"></span>
-      </div>
-    </section>
+      <section id="parentPanel" class="card hidden">
+        <h2>Kirim Pesan Penyemangat ke Anak</h2>
+        <textarea id="parentNoteInput" rows="2" placeholder="Contoh: Semangat ya nak, habis belajar nanti makan malam bareng!"></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button id="saveNoteBtn" class="primary">Kirim Pesan</button>
+          <span id="noteSavedMsg" class="muted"></span>
+        </div>
+      </section>
 
-    <!-- Error Log -->
-    <section class="card">
-      <h2>Error Log (Catatan Soal Salah)</h2>
-      <div id="errorForm" class="grid-2">
-        <input id="errTopic" placeholder="Topik (misal: PK - Peluang)" />
-        <input id="errReason" placeholder="Kenapa salah / trik cepatnya" />
-      </div>
-      <div id="errorFormBtn" style="margin-top:8px;">
-        <button id="addErrorBtn" class="primary">+ Tambah Error Log</button>
-      </div>
-      <div id="errorList"></div>
-    </section>
+      <section class="card">
+        <h2>Error Log (Catatan Soal Salah)</h2>
+        <div class="grid-2">
+          <input id="errTopic" placeholder="Topik (misal: PK - Peluang)" />
+          <input id="errReason" placeholder="Kenapa salah / trik cepatnya" />
+        </div>
+        <div style="margin-top:8px;">
+          <button id="addErrorBtn" class="primary">+ Tambah Error Log</button>
+        </div>
+        <div id="errorList"></div>
+      </section>
+    </div>
 
-    <!-- Skor Try Out -->
-    <section class="card">
-      <h2>Riwayat Skor Try Out</h2>
-      <div id="toForm" class="grid-2">
-        <input id="toName" placeholder="Nama TO (misal: TO Minggu 1)" />
-        <input id="toScore" type="number" placeholder="Skor (misal: 640)" />
-      </div>
-      <div id="toFormBtn" style="margin-top:8px;">
-        <button id="addToBtn" class="primary">+ Simpan Skor TO</button>
-      </div>
-      <div id="toList"></div>
-    </section>
+    <!-- HALAMAN 2: TARGET 800 & SKOR -->
+    <div id="viewTarget" class="hidden" style="display:none; gap:14px;">
+      <section class="card">
+        <div class="row space-between">
+          <h2>Target Skor & Progres IRT</h2>
+          <span class="muted">Tersimpan di perangkat ini</span>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <input id="targetScoreInput" type="number" min="200" max="1000" value="800" style="max-width:160px;" />
+          <button id="saveTargetBtn" class="primary">Simpan Target</button>
+          <span id="targetSavedMsg" class="muted"></span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">TO Terakhir</div>
+            <div id="kpiLatest" class="kpi-val">-</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Selisih ke Target</div>
+            <div id="kpiGap" class="kpi-val">-</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Rata-rata TO</div>
+            <div id="kpiAvg" class="kpi-val">-</div>
+          </div>
+        </div>
+
+        <div id="scoreBars" class="bars"></div>
+      </section>
+
+      <section class="card">
+        <h2>Input & Riwayat Skor Try Out</h2>
+        <div class="grid-2">
+          <input id="toName" placeholder="Nama TO (misal: TO Minggu 1)" />
+          <input id="toScore" type="number" placeholder="Skor (misal: 640)" />
+        </div>
+        <div style="margin-top:8px;">
+          <button id="addToBtn" class="primary">+ Simpan Skor TO</button>
+        </div>
+        <div id="toList"></div>
+      </section>
+    </div>
   </main>
 
   <script type="module">
@@ -313,6 +396,8 @@
     ];
 
     let roomCode = (localStorage.getItem('utbk_room_code') || 'UTBK800').toUpperCase();
+    let targetScore = Number(localStorage.getItem('utbk_target_score') || 800);
+    let activePage = 'daily'; // 'daily' | 'target'
     let mode = 'child'; // 'child' | 'parent'
     let state = {
       checklist: {},
@@ -325,6 +410,7 @@
     const todayKey = new Date().toISOString().slice(0, 10);
     document.getElementById('todayLabel').textContent = 'Tanggal: ' + todayKey;
     document.getElementById('roomInput').value = roomCode;
+    document.getElementById('targetScoreInput').value = targetScore;
 
     function setConn(status, text) {
       const dot = document.getElementById('connDot');
@@ -333,13 +419,75 @@
       label.textContent = text;
     }
 
+    function renderTargetPage() {
+      const scores = state.try_out_scores || [];
+      const latest = scores.length ? Number(scores[0].score) : null;
+      const avg = scores.length
+        ? Math.round(scores.reduce((acc, s) => acc + Number(s.score || 0), 0) / scores.length)
+        : null;
+
+      document.getElementById('kpiLatest').textContent = latest !== null ? latest : '-';
+      if (latest !== null) {
+        const diff = latest - targetScore;
+        document.getElementById('kpiGap').textContent = diff >= 0 ? `+${diff}` : `${diff}`;
+      } else {
+        document.getElementById('kpiGap').textContent = '-';
+      }
+      document.getElementById('kpiAvg').textContent = avg !== null ? avg : '-';
+
+      const bars = document.getElementById('scoreBars');
+      bars.innerHTML = '';
+      scores.slice(0, 8).forEach(item => {
+        const pct = Math.max(0, Math.min(100, (Number(item.score || 0) / Math.max(targetScore, 1)) * 100));
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        row.innerHTML = `
+          <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div style="text-align:right;font-weight:700;">${item.score}</div>
+        `;
+        bars.appendChild(row);
+      });
+
+      const toList = document.getElementById('toList');
+      toList.innerHTML = '';
+      if (!scores.length) {
+        toList.innerHTML = '<div class="muted" style="margin-top:8px;">Belum ada skor Try Out.</div>';
+      } else {
+        scores.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <div>
+              <div style="font-weight:700;font-size:14px;">${item.name} — <span style="color:#2563eb;">${item.score}</span></div>
+              <div class="muted">${item.date || ''}</div>
+            </div>
+            <button class="danger">Hapus</button>
+          `;
+          div.querySelector('button').addEventListener('click', async () => {
+            const next = state.try_out_scores.filter((_, i) => i !== idx);
+            state.try_out_scores = next;
+            render();
+            await saveToSupabase({ try_out_scores: next });
+          });
+          toList.appendChild(div);
+        });
+      }
+    }
+
     function render() {
+      const isDaily = activePage === 'daily';
       const isParent = mode === 'parent';
+
+      document.getElementById('pageDaily').classList.toggle('active', isDaily);
+      document.getElementById('pageTarget').classList.toggle('active', !isDaily);
+      document.getElementById('viewDaily').style.display = isDaily ? 'grid' : 'none';
+      document.getElementById('viewTarget').style.display = !isDaily ? 'grid' : 'none';
+
       document.getElementById('tabChild').classList.toggle('active', !isParent);
       document.getElementById('tabParent').classList.toggle('active', isParent);
       document.getElementById('parentPanel').classList.toggle('hidden', !isParent);
 
-      // Pesan orang tua
       const noteEl = document.getElementById('parentNoteDisplay');
       if (!isParent && state.parent_note.trim()) {
         noteEl.textContent = 'Pesan Orang Tua: ' + state.parent_note;
@@ -351,7 +499,6 @@
         document.getElementById('parentNoteInput').value = state.parent_note || '';
       }
 
-      // Checklist harian
       const todayMap = state.checklist[todayKey] || {};
       const taskList = document.getElementById('taskList');
       taskList.innerHTML = '';
@@ -388,7 +535,6 @@
       document.getElementById('progressText').textContent = `${doneCount}/${DAILY_TASKS.length} selesai (${pct}%)`;
       document.getElementById('progressBar').style.width = pct + '%';
 
-      // Error Logs
       const errList = document.getElementById('errorList');
       errList.innerHTML = '';
       if (!state.error_logs.length) {
@@ -414,31 +560,7 @@
         });
       }
 
-      // Skor Try Out
-      const toList = document.getElementById('toList');
-      toList.innerHTML = '';
-      if (!state.try_out_scores.length) {
-        toList.innerHTML = '<div class="muted" style="margin-top:8px;">Belum ada skor Try Out.</div>';
-      } else {
-        state.try_out_scores.forEach((item, idx) => {
-          const div = document.createElement('div');
-          div.className = 'item';
-          div.innerHTML = `
-            <div>
-              <div style="font-weight:700;font-size:14px;">${item.name} — <span style="color:#2563eb;">${item.score}</span></div>
-              <div class="muted">${item.date || ''}</div>
-            </div>
-            <button class="danger">Hapus</button>
-          `;
-          div.querySelector('button').addEventListener('click', async () => {
-            const next = state.try_out_scores.filter((_, i) => i !== idx);
-            state.try_out_scores = next;
-            render();
-            await saveToSupabase({ try_out_scores: next });
-          });
-          toList.appendChild(div);
-        });
-      }
+      renderTargetPage();
     }
 
     async function loadFromSupabase() {
@@ -513,63 +635,4 @@
             state = {
               checklist: payload.new.checklist || {},
               error_logs: payload.new.error_logs || [],
-              try_out_scores: payload.new.try_out_scores || [],
-              parent_note: payload.new.parent_note || ''
-            };
-            render();
-            setConn('live', 'Terupdate real-time');
-          }
-        )
-        .subscribe();
-    }
-
-    // Event UI
-    document.getElementById('tabChild').onclick = () => { mode = 'child'; render(); };
-    document.getElementById('tabParent').onclick = () => { mode = 'parent'; render(); };
-
-    document.getElementById('roomBtn').onclick = () => {
-      const val = document.getElementById('roomInput').value.trim().toUpperCase();
-      if (!val) return;
-      roomCode = val;
-      localStorage.setItem('utbk_room_code', roomCode);
-      loadFromSupabase();
-      subscribeRoom();
-    };
-
-    document.getElementById('saveNoteBtn').onclick = async () => {
-      const note = document.getElementById('parentNoteInput').value.trim();
-      state.parent_note = note;
-      await saveToSupabase({ parent_note: note });
-      document.getElementById('noteSavedMsg').textContent = 'Pesan terkirim!';
-      setTimeout(() => document.getElementById('noteSavedMsg').textContent = '', 2000);
-    };
-
-    document.getElementById('addErrorBtn').onclick = async () => {
-      const topic = document.getElementById('errTopic').value.trim();
-      const reason = document.getElementById('errReason').value.trim();
-      if (!topic || !reason) return;
-      const next = [{ topic, reason }, ...state.error_logs];
-      state.error_logs = next;
-      document.getElementById('errTopic').value = '';
-      document.getElementById('errReason').value = '';
-      render();
-      await saveToSupabase({ error_logs: next });
-    };
-
-    document.getElementById('addToBtn').onclick = async () => {
-      const name = document.getElementById('toName').value.trim();
-      const score = Number(document.getElementById('toScore').value);
-      if (!name || !score) return;
-      const next = [{ name, score, date: todayKey }, ...state.try_out_scores];
-      state.try_out_scores = next;
-      document.getElementById('toName').value = '';
-      document.getElementById('toScore').value = '';
-      render();
-      await saveToSupabase({ try_out_scores: next });
-    };
-
-    loadFromSupabase();
-    subscribeRoom();
-  </script>
-</body>
-</html>
+              try_
