@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UTBK 800 Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --ok: #16a34a;
+      --ok-soft: #f0fdf4;
+      --warn: #d97706;
+      --border: #e5e7eb;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .title {
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--primary);
+    }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #9ca3af;
+      display: inline-block;
+    }
+    .dot.live { background: var(--ok); }
+    .dot.err { background: #dc2626; }
+    main {
+      max-width: 720px;
+      margin: 18px auto;
+      padding: 0 14px;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .space-between {
+      justify-content: space-between;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.danger {
+      color: #dc2626;
+      border-color: #fecaca;
+      background: #fef2f2;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .room-input {
+      width: 130px;
+      padding: 6px 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .note-banner {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+    }
+    .task-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .task {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+    .task.done {
+      background: var(--ok-soft);
+      border-color: #bbf7d0;
+    }
+    .task input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--ok);
+    }
+    .task-time {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .task-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .progress-wrap {
+      background: #e5e7eb;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--ok);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    h2 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+    }
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .hidden { display: none; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="title">UTBK 800 Tracker</div>
+        <div class="status">
+          <span id="connDot" class="dot"></span>
+          <span id="connText">Menghubungkan ke Supabase...</span>
+        </div>
+      </div>
+      <div class="row">
+        <span class="muted">Ruang:</span>
+        <input id="roomInput" class="room-input" value="UTBK800" />
+        <button id="roomBtn">Ganti</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card row space-between">
+      <div class="tabs">
+        <button id="tabChild" class="active">Mode Anak</button>
+        <button id="tabParent">Mode Orang Tua</button>
+      </div>
+      <span id="todayLabel" class="muted"></span>
+    </div>
+
+    <!-- Pesan Penyemangat Orang Tua (Tampil di Mode Anak) -->
+    <div id="parentNoteDisplay" class="note-banner hidden"></div>
+
+    <!-- Progres & Checklist Harian -->
+    <section class="card">
+      <div class="row space-between">
+        <h2>Jadwal Harian</h2>
+        <span id="progressText" class="muted">0% selesai</span>
+      </div>
+      <div class="progress-wrap">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <div id="taskList" class="task-list"></div>
+    </section>
+
+    <!-- Panel Kirim Pesan (Mode Orang Tua) -->
+    <section id="parentPanel" class="card hidden">
+      <h2>Kirim Pesan Penyemangat ke Anak</h2>
+      <textarea id="parentNoteInput" rows="2" placeholder="Contoh: Semangat ya nak, habis belajar nanti makan malam bareng!"></textarea>
+      <div class="row" style="margin-top:8px;">
+        <button id="saveNoteBtn" class="primary">Kirim Pesan</button>
+        <span id="noteSavedMsg" class="muted"></span>
+      </div>
+    </section>
+
+    <!-- Error Log -->
+    <section class="card">
+      <h2>Error Log (Catatan Soal Salah)</h2>
+      <div id="errorForm" class="grid-2">
+        <input id="errTopic" placeholder="Topik (misal: PK - Peluang)" />
+        <input id="errReason" placeholder="Kenapa salah / trik cepatnya" />
+      </div>
+      <div id="errorFormBtn" style="margin-top:8px;">
+        <button id="addErrorBtn" class="primary">+ Tambah Error Log</button>
+      </div>
+      <div id="errorList"></div>
+    </section>
+
+    <!-- Skor Try Out -->
+    <section class="card">
+      <h2>Riwayat Skor Try Out</h2>
+      <div id="toForm" class="grid-2">
+        <input id="toName" placeholder="Nama TO (misal: TO Minggu 1)" />
+        <input id="toScore" type="number" placeholder="Skor (misal: 640)" />
+      </div>
+      <div id="toFormBtn" style="margin-top:8px;">
+        <button id="addToBtn" class="primary">+ Simpan Skor TO</button>
+      </div>
+      <div id="toList"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    // =========================================================
+    // GANTI HANYA BARIS SUPABASE_ANON_KEY DI BAWAH INI
+    // =========================================================
+    const SUPABASE_URL = 'https://cmktxmyozdudslasoftf.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const DAILY_TASKS = [
+      { id: 't1', time: '05.00 – 05.30', title: 'Brain Warm-up (rumus cepat, vocab Inggris, EYD)' },
+      { id: 't2', time: '19.00 – 20.30', title: 'Deep Work (1 subtes berat: PM / PK / PU / LBI)' },
+      { id: 't3', time: '20.45 – 21.30', title: 'Drilling 15–20 soal dengan timer + evaluasi' },
+      { id: 't4', time: '21.30 – 21.45', title: 'Isi Error Log & review soal salah' }
+    ];
+
+    let roomCode = (localStorage.getItem('utbk_room_code') || 'UTBK800').toUpperCase();
+    let mode = 'child'; // 'child' | 'parent'
+    let state = {
+      checklist: {},
+      error_logs: [],
+      try_out_scores: [],
+      parent_note: ''
+    };
+    let channel = null;
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    document.getElementById('todayLabel').textContent = 'Tanggal: ' + todayKey;
+    document.getElementById('roomInput').value = roomCode;
+
+    function setConn(status, text) {
+      const dot = document.getElementById('connDot');
+      const label = document.getElementById('connText');
+      dot.className = 'dot ' + (status === 'live' ? 'live' : status === 'err' ? 'err' : '');
+      label.textContent = text;
+    }
+
+    function render() {
+      const isParent = mode === 'parent';
+      document.getElementById('tabChild').classList.toggle('active', !isParent);
+      document.getElementById('tabParent').classList.toggle('active', isParent);
+      document.getElementById('parentPanel').classList.toggle('hidden', !isParent);
+
+      // Pesan orang tua
+      const noteEl = document.getElementById('parentNoteDisplay');
+      if (!isParent && state.parent_note.trim()) {
+        noteEl.textContent = 'Pesan Orang Tua: ' + state.parent_note;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+      if (document.activeElement !== document.getElementById('parentNoteInput')) {
+        document.getElementById('parentNoteInput').value = state.parent_note || '';
+      }
+
+      // Checklist harian
+      const todayMap = state.checklist[todayKey] || {};
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = '';
+      let doneCount = 0;
+
+      DAILY_TASKS.forEach(t => {
+        const checked = !!todayMap[t.id];
+        if (checked) doneCount++;
+        const row = document.createElement('label');
+        row.className = 'task' + (checked ? ' done' : '');
+        row.innerHTML = `
+          <input type="checkbox" ${checked ? 'checked' : ''} ${isParent ? 'disabled' : ''} />
+          <div>
+            <div class="task-time">${t.time}</div>
+            <div class="task-title">${t.title}</div>
+          </div>
+        `;
+        row.querySelector('input').addEventListener('change', async (e) => {
+          const nextChecklist = {
+            ...state.checklist,
+            [todayKey]: {
+              ...(state.checklist[todayKey] || {}),
+              [t.id]: e.target.checked
+            }
+          };
+          state.checklist = nextChecklist;
+          render();
+          await saveToSupabase({ checklist: nextChecklist });
+        });
+        taskList.appendChild(row);
+      });
+
+      const pct = Math.round((doneCount / DAILY_TASKS.length) * 100);
+      document.getElementById('progressText').textContent = `${doneCount}/${DAILY_TASKS.length} selesai (${pct}%)`;
+      document.getElementById('progressBar').style.width = pct + '%';
+
+      // Error Logs
+      const errList = document.getElementById('errorList');
+      errList.innerHTML = '';
+      if (!state.error_logs.length) {
+        errList.innerHTML = '<div class="muted" style="margin-top:8px;">Belum ada catatan Error Log.</div>';
+      } else {
+        state.error_logs.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <div>
+              <div style="font-weight:700;font-size:14px;">${item.topic}</div>
+              <div class="muted">${item.reason}</div>
+            </div>
+            <button class="danger">Hapus</button>
+          `;
+          div.querySelector('button').addEventListener('click', async () => {
+            const next = state.error_logs.filter((_, i) => i !== idx);
+            state.error_logs = next;
+            render();
+            await saveToSupabase({ error_logs: next });
+          });
+          errList.appendChild(div);
+        });
+      }
+
+      // Skor Try Out
+      const toList = document.getElementById('toList');
+      toList.innerHTML = '';
+      if (!state.try_out_scores.length) {
+        toList.innerHTML = '<div class="muted" style="margin-top:8px;">Belum ada skor Try Out.</div>';
+      } else {
+        state.try_out_scores.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <div>
+              <div style="font-weight:700;font-size:14px;">${item.name} — <span style="color:#2563eb;">${item.score}</span></div>
+              <div class="muted">${item.date || ''}</div>
+            </div>
+            <button class="danger">Hapus</button>
+          `;
+          div.querySelector('button').addEventListener('click', async () => {
+            const next = state.try_out_scores.filter((_, i) => i !== idx);
+            state.try_out_scores = next;
+            render();
+            await saveToSupabase({ try_out_scores: next });
+          });
+          toList.appendChild(div);
+        });
+      }
+    }
+
+    async function loadFromSupabase() {
+      setConn('', 'Memuat data...');
+      const { data, error } = await supabase
+        .from('family_trackers')
+        .select('*')
+        .eq('room_code', roomCode)
+        .maybeSingle();
+
+      if (error) {
+        setConn('err', 'Gagal konek: ' + error.message);
+        render();
+        return;
+      }
+
+      if (!data) {
+        await supabase.from('family_trackers').insert({
+          room_code: roomCode,
+          checklist: {},
+          error_logs: [],
+          try_out_scores: [],
+          parent_note: ''
+        });
+        state = { checklist: {}, error_logs: [], try_out_scores: [], parent_note: '' };
+      } else {
+        state = {
+          checklist: data.checklist || {},
+          error_logs: data.error_logs || [],
+          try_out_scores: data.try_out_scores || [],
+          parent_note: data.parent_note || ''
+        };
+      }
+      setConn('live', 'Tersinkron real-time');
+      render();
+    }
+
+    async function saveToSupabase(patch) {
+      const payload = {
+        room_code: roomCode,
+        checklist: patch.checklist ?? state.checklist,
+        error_logs: patch.error_logs ?? state.error_logs,
+        try_out_scores: patch.try_out_scores ?? state.try_out_scores,
+        parent_note: patch.parent_note ?? state.parent_note,
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await supabase
+        .from('family_trackers')
+        .upsert(payload, { onConflict: 'room_code' });
+
+      if (error) {
+        setConn('err', 'Gagal simpan: ' + error.message);
+      } else {
+        setConn('live', 'Tersimpan & tersinkron');
+      }
+    }
+
+    function subscribeRoom() {
+      if (channel) supabase.removeChannel(channel);
+      channel = supabase
+        .channel(`room-${roomCode}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'family_trackers',
+            filter: `room_code=eq.${roomCode}`
+          },
+          (payload) => {
+            if (!payload.new) return;
+            state = {
+              checklist: payload.new.checklist || {},
+              error_logs: payload.new.error_logs || [],
+              try_out_scores: payload.new.try_out_scores || [],
+              parent_note: payload.new.parent_note || ''
+            };
+            render();
+            setConn('live', 'Terupdate real-time');
+          }
+        )
+        .subscribe();
+    }
+
+    // Event UI
+    document.getElementById('tabChild').onclick = () => { mode = 'child'; render(); };
+    document.getElementById('tabParent').onclick = () => { mode = 'parent'; render(); };
+
+    document.getElementById('roomBtn').onclick = () => {
+      const val = document.getElementById('roomInput').value.trim().toUpperCase();
+      if (!val) return;
+      roomCode = val;
+      localStorage.setItem('utbk_room_code', roomCode);
+      loadFromSupabase();
+      subscribeRoom();
+    };
+
+    document.getElementById('saveNoteBtn').onclick = async () => {
+      const note = document.getElementById('parentNoteInput').value.trim();
+      state.parent_note = note;
+      await saveToSupabase({ parent_note: note });
+      document.getElementById('noteSavedMsg').textContent = 'Pesan terkirim!';
+      setTimeout(() => document.getElementById('noteSavedMsg').textContent = '', 2000);
+    };
+
+    document.getElementById('addErrorBtn').onclick = async () => {
+      const topic = document.getElementById('errTopic').value.trim();
+      const reason = document.getElementById('errReason').value.trim();
+      if (!topic || !reason) return;
+      const next = [{ topic, reason }, ...state.error_logs];
+      state.error_logs = next;
+      document.getElementById('errTopic').value = '';
+      document.getElementById('errReason').value = '';
+      render();
+      await saveToSupabase({ error_logs: next });
+    };
+
+    document.getElementById('addToBtn').onclick = async () => {
+      const name = document.getElementById('toName').value.trim();
+      const score = Number(document.getElementById('toScore').value);
+      if (!name || !score) return;
+      const next = [{ name, score, date: todayKey }, ...state.try_out_scores];
+      state.try_out_scores = next;
+      document.getElementById('toName').value = '';
+      document.getElementById('toScore').value = '';
+      render();
+      await saveToSupabase({ try_out_scores: next });
+    };
+
+    loadFromSupabase();
+    subscribeRoom();
+  </script>
+</body>
+</html>
