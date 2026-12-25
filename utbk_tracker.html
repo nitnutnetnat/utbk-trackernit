@@ -300,6 +300,54 @@
           <h2>Jadwal Harian</h2>
           <span id="todayLabel" class="muted"></span>
         </div>
+        <section class="card">
+        <div class="row space-between">
+          <h2>Timer Drilling & Target Hari Ini</h2>
+          <span id="drillDayBadge" class="muted">Target: -</span>
+        </div>
+
+        <div id="drillAlertBanner" class="note-banner" style="margin-top:8px;"></div>
+
+        <div class="row" style="margin-top:10px;">
+          <select id="drillSubtest" style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-weight:600;">
+            <option value="PU">PU</option>
+            <option value="PPU">PPU</option>
+            <option value="PBM">PBM</option>
+            <option value="PK">PK</option>
+            <option value="LBI">LBI</option>
+            <option value="LBE">LBE</option>
+            <option value="PM">PM</option>
+          </select>
+          <button type="button" data-min="15" class="preset-min">15m</button>
+          <button type="button" data-min="25" class="preset-min active">25m</button>
+          <button type="button" data-min="45" class="preset-min">45m</button>
+          <span id="timerDisplay" style="font-size:22px;font-weight:800;margin-left:auto;color:var(--primary);">25:00</span>
+        </div>
+
+        <div class="row" style="margin-top:8px;">
+          <button id="timerStartBtn" class="primary" type="button">Mulai</button>
+          <button id="timerPauseBtn" type="button">Jeda</button>
+          <button id="timerResetBtn" type="button">Reset</button>
+          <button id="enableNotifBtn" type="button">Aktifkan Alert HP</button>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px;">
+          <input id="drillTotal" type="number" min="1" placeholder="Jumlah soal dikerjakan (misal: 20)" />
+          <input id="drillCorrect" type="number" min="0" placeholder="Jumlah benar (misal: 15)" />
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="saveDrillBtn" class="primary" type="button">Simpan Sesi & Update Kuota</button>
+          <span id="drillMsg" class="muted"></span>
+        </div>
+
+        <details style="margin-top:12px;">
+          <summary class="muted" style="cursor:pointer;font-weight:700;">Atur Target Soal per Hari (Senin–Minggu)</summary>
+          <div id="dayQuotaGrid" class="grid-2" style="margin-top:8px;"></div>
+          <button id="saveQuotaBtn" type="button" style="margin-top:8px;">Simpan Target Mingguan</button>
+        </details>
+
+        <div id="drillHistory" style="margin-top:10px;"></div>
+      </section>
         <div class="row space-between" style="margin-top:4px;">
           <span class="muted">Progres Hari Ini</span>
           <span id="progressText" class="muted">0/4 selesai (0%)</span>
@@ -379,6 +427,161 @@
 
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+        const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const DEFAULT_DAY_QUOTAS = { 0: 10, 1: 20, 2: 20, 3: 20, 4: 20, 5: 20, 6: 40 };
+
+    let dayQuotas = {
+      ...DEFAULT_DAY_QUOTAS,
+      ...JSON.parse(localStorage.getItem('utbk_day_quotas') || '{}')
+    };
+    let remainingSec = 25 * 60;
+    let timerId = null;
+
+    function formatClock(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderDayQuotaInputs() {
+      const grid = document.getElementById('dayQuotaGrid');
+      grid.innerHTML = '';
+      for (let d = 1; d <= 7; d++) {
+        const idx = d % 7; // Senin..Minggu
+        const wrap = document.createElement('label');
+        wrap.className = 'muted';
+        wrap.innerHTML = `${DAY_NAMES[idx]}<input type="number" min="0" data-day="${idx}" value="${dayQuotas[idx] ?? 20}" />`;
+        grid.appendChild(wrap);
+      }
+    }
+
+    function triggerLocalAlert(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+    }
+
+    function renderDrilling() {
+      const dayIdx = new Date().getDay();
+      const targetSoal = Number(dayQuotas[dayIdx] ?? 20);
+      const logsToday = (state.drilling_logs && state.drilling_logs[todayKey]) || [];
+      const doneSoal = logsToday.reduce((sum, r) => sum + Number(r.total || 0), 0);
+      const sisaSoal = Math.max(0, targetSoal - doneSoal);
+
+      document.getElementById('drillDayBadge').textContent =
+        `Hari ini (${DAY_NAMES[dayIdx]}): ${doneSoal}/${targetSoal} soal`;
+
+      const banner = document.getElementById('drillAlertBanner');
+      if (targetSoal === 0) {
+        banner.style.background = '#f0fdf4';
+        banner.style.borderColor = '#bbf7d0';
+        banner.style.color = '#166534';
+        banner.textContent = `Hari ${DAY_NAMES[dayIdx]} jadwal pemulihan/review ringan — target soal 0.`;
+      } else if (sisaSoal === 0) {
+        banner.style.background = '#f0fdf4';
+        banner.style.borderColor = '#bbf7d0';
+        banner.style.color = '#166534';
+        banner.textContent = `Target ${DAY_NAMES[dayIdx]} tercapai (${doneSoal}/${targetSoal} soal). Mantap!`;
+      } else {
+        banner.style.background = '#fffbeb';
+        banner.style.borderColor = '#fde68a';
+        banner.style.color = '#92400e';
+        banner.textContent = `Reminder ${DAY_NAMES[dayIdx]}: masih kurang ${sisaSoal} soal lagi untuk memenuhi target harian.`;
+      }
+
+      document.getElementById('timerDisplay').textContent = formatClock(remainingSec);
+
+      const hist = document.getElementById('drillHistory');
+      hist.innerHTML = logsToday.map(r => {
+        const acc = r.total ? Math.round((r.correct / r.total) * 100) : 0;
+        return `<div class="item"><div><strong>${r.subtest}</strong> — ${r.correct}/${r.total} benar (${acc}%)<div class="muted">${r.minutes} menit • ${r.time || ''}</div></div></div>`;
+      }).join('');
+    }
+
+    document.querySelectorAll('.preset-min').forEach(btn => {
+      btn.onclick = () => {
+        clearInterval(timerId);
+        timerId = null;
+        document.querySelectorAll('.preset-min').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        remainingSec = Number(btn.dataset.min) * 60;
+        renderDrilling();
+      };
+    });
+
+    document.getElementById('timerStartBtn').onclick = () => {
+      if (timerId) return;
+      timerId = setInterval(() => {
+        if (remainingSec > 0) {
+          remainingSec--;
+          renderDrilling();
+        } else {
+          clearInterval(timerId);
+          timerId = null;
+          triggerLocalAlert('Waktu Drilling Selesai', 'Catat jumlah soal & benar lalu simpan sesi.');
+        }
+      }, 1000);
+    };
+
+    document.getElementById('timerPauseBtn').onclick = () => {
+      clearInterval(timerId);
+      timerId = null;
+    };
+
+    document.getElementById('timerResetBtn').onclick = () => {
+      clearInterval(timerId);
+      timerId = null;
+      const activePreset = document.querySelector('.preset-min.active');
+      remainingSec = Number(activePreset?.dataset.min || 25) * 60;
+      renderDrilling();
+    };
+
+    document.getElementById('enableNotifBtn').onclick = async () => {
+      if (!('Notification' in window)) return;
+      const perm = await Notification.requestPermission();
+      document.getElementById('drillMsg').textContent =
+        perm === 'granted' ? 'Alert HP aktif saat tab terbuka.' : 'Izin notifikasi ditolak.';
+    };
+
+    document.getElementById('saveQuotaBtn').onclick = () => {
+      document.querySelectorAll('#dayQuotaGrid input').forEach(inp => {
+        dayQuotas[Number(inp.dataset.day)] = Math.max(0, Number(inp.value || 0));
+      });
+      localStorage.setItem('utbk_day_quotas', JSON.stringify(dayQuotas));
+      renderDrilling();
+      document.getElementById('drillMsg').textContent = 'Target mingguan tersimpan.';
+    };
+
+    document.getElementById('saveDrillBtn').onclick = async () => {
+      const subtest = document.getElementById('drillSubtest').value;
+      const total = Number(document.getElementById('drillTotal').value);
+      const correct = Number(document.getElementById('drillCorrect').value || 0);
+      if (!total || total < 1) return;
+
+      const activePreset = Number(document.querySelector('.preset-min.active')?.dataset.min || 25);
+      const entry = {
+        subtest,
+        total,
+        correct: Math.min(correct, total),
+        minutes: activePreset,
+        time: new Date().toTimeString().slice(0, 5)
+      };
+
+      const prevLogs = state.drilling_logs || {};
+      const nextLogs = {
+        ...prevLogs,
+        [todayKey]: [entry, ...(prevLogs[todayKey] || [])]
+      };
+      state.drilling_logs = nextLogs;
+      document.getElementById('drillTotal').value = '';
+      document.getElementById('drillCorrect').value = '';
+      renderDrilling();
+      await saveToSupabase({ drilling_logs: nextLogs });
+    };
+
+    renderDayQuotaInputs();
+    // Panggil renderDrilling() juga di dalam fungsi render() utama
+
 
 
     // =========================================================
