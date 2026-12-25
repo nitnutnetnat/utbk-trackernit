@@ -635,4 +635,76 @@
             state = {
               checklist: payload.new.checklist || {},
               error_logs: payload.new.error_logs || [],
-              try_
+              try_out_scores: payload.new.try_out_scores || [],
+              parent_note: payload.new.parent_note || ''
+            };
+            render();
+            setConn('live', 'Terupdate real-time');
+          }
+        )
+        .subscribe();
+    }
+
+    document.getElementById('pageDaily').onclick = () => { activePage = 'daily'; render(); };
+    document.getElementById('pageTarget').onclick = () => { activePage = 'target'; render(); };
+    document.getElementById('tabChild').onclick = () => { mode = 'child'; render(); };
+    document.getElementById('tabParent').onclick = () => { mode = 'parent'; render(); };
+
+    document.getElementById('roomBtn').onclick = () => {
+      const val = document.getElementById('roomInput').value.trim().toUpperCase();
+      if (!val) return;
+      roomCode = val;
+      localStorage.setItem('utbk_room_code', roomCode);
+      loadFromSupabase();
+      subscribeRoom();
+    };
+
+    document.getElementById('saveTargetBtn').onclick = () => {
+      const val = Number(document.getElementById('targetScoreInput').value);
+      if (!val || val < 200 || val > 1000) return;
+      targetScore = val;
+      localStorage.setItem('utbk_target_score', String(targetScore));
+      renderTargetPage();
+      const msg = document.getElementById('targetSavedMsg');
+      msg.textContent = 'Target disimpan!';
+      setTimeout(() => (msg.textContent = ''), 2000);
+    };
+
+    document.getElementById('saveNoteBtn').onclick = async () => {
+      const note = document.getElementById('parentNoteInput').value.trim();
+      state.parent_note = note;
+      await saveToSupabase({ parent_note: note });
+      const msg = document.getElementById('noteSavedMsg');
+      msg.textContent = 'Pesan terkirim!';
+      setTimeout(() => (msg.textContent = ''), 2000);
+    };
+
+    document.getElementById('addErrorBtn').onclick = async () => {
+      const topic = document.getElementById('errTopic').value.trim();
+      const reason = document.getElementById('errReason').value.trim();
+      if (!topic || !reason) return;
+      const next = [{ topic, reason }, ...state.error_logs];
+      state.error_logs = next;
+      document.getElementById('errTopic').value = '';
+      document.getElementById('errReason').value = '';
+      render();
+      await saveToSupabase({ error_logs: next });
+    };
+
+    document.getElementById('addToBtn').onclick = async () => {
+      const name = document.getElementById('toName').value.trim();
+      const score = Number(document.getElementById('toScore').value);
+      if (!name || !score) return;
+      const next = [{ name, score, date: todayKey }, ...state.try_out_scores];
+      state.try_out_scores = next;
+      document.getElementById('toName').value = '';
+      document.getElementById('toScore').value = '';
+      render();
+      await saveToSupabase({ try_out_scores: next });
+    };
+
+    loadFromSupabase();
+    subscribeRoom();
+  </script>
+</body>
+</html>
